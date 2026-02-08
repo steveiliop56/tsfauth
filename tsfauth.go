@@ -17,6 +17,7 @@ type Config struct {
 	Port     int
 	Address  string
 	Hostname string
+	DataDir  string
 }
 
 func main() {
@@ -32,6 +33,7 @@ func main() {
 	v.SetDefault("port", 3000)
 	v.SetDefault("address", "0.0.0.0")
 	v.SetDefault("hostname", "tsfauth")
+	v.SetDefault("datadir", "./data")
 
 	v.SetEnvPrefix("tsfauth")
 	v.AutomaticEnv()
@@ -47,6 +49,7 @@ func main() {
 
 	ts := new(tsnet.Server)
 	ts.Hostname = cfg.Hostname
+	ts.Dir = cfg.DataDir
 
 	lc, err := ts.LocalClient()
 
