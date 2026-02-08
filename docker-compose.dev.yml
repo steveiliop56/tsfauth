@@ -15,6 +15,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        TAG_NAME: ${TAG_NAME}
+        COMMIT_HASH: ${COMMIT_HASH}
+        BUILD_TIMESTAMP: ${BUILD_TIMESTAMP}
+    environment:
+      - TSFAUTH_PROXYAUTH=true
     labels:
       traefik.enable: false
 
@@ -22,6 +28,7 @@ services:
     image: traefik/whoami
     labels:
       traefik.enable: true
-      traefik.http.routers.whoami.rule: Host(`whoami.some-ts-ip.sslip.io`)
-      traefik.http.middlewares.tsfauth.forwardauth.address: http://tsfauth:3000/auth
+      traefik.http.routers.whoami.rule: Host(`whoami.${TAILSCALE_IP}.sslip.io`)
+      traefik.http.middlewares.tsfauth.forwardauth.address: http://tsfauth:3000/api/auth
+      traefik.http.middlewares.tsfauth.forwardauth.authResponseHeaders: remote-user, remote-name, remote-email
       traefik.http.routers.whoami.middlewares: tsfauth

@@ -8,7 +8,14 @@ RUN go mod download
 
 COPY tsfauth.go .
 
-RUN go build -o tsfauth tsfauth.go
+ARG TAG_NAME
+ARG COMMIT_HASH
+ARG BUILD_TIMESTAMP
+
+RUN CGO_ENABLED=0 go build -ldflags "-s -w \
+    -X main.TagName=${TAG_NAME} \
+    -X main.CommitHash=${COMMIT_HASH} \
+    -X main.BuildTimestamp=${BUILD_TIMESTAMP}" -o tsfauth tsfauth.go
 
 FROM scratch
 

@@ -13,11 +13,18 @@ import (
 	"tailscale.com/tsnet"
 )
 
+var (
+	TagName        = "development"
+	CommitHash     = "unknown"
+	BuildTimestamp = "unknown"
+)
+
 type Config struct {
-	Port     int
-	Address  string
-	Hostname string
-	DataDir  string
+	Port      int
+	Address   string
+	Hostname  string
+	DataDir   string
+	ProxyAuth bool
 }
 
 func main() {
@@ -25,6 +32,8 @@ func main() {
 		Level: slog.LevelInfo,
 	}))
 	slog.SetDefault(log)
+
+	slog.Info("tsfauth", "version", TagName, "commit", CommitHash, "timestamp", BuildTimestamp)
 
 	cfg := Config{}
 
@@ -34,6 +43,7 @@ func main() {
 	v.SetDefault("address", "0.0.0.0")
 	v.SetDefault("hostname", "tsfauth")
 	v.SetDefault("datadir", "./data")
+	v.SetDefault("proxyauth", false)
 
 	v.SetEnvPrefix("tsfauth")
 	v.AutomaticEnv()
@@ -62,12 +72,12 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/healthz", func(rw http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/healthz", func(rw http.ResponseWriter, r *http.Request) {
 		rw.WriteHeader(http.StatusOK)
 		rw.Write([]byte("OK"))
 	})
 
-	mux.HandleFunc("/auth", func(rw http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/auth", func(rw http.ResponseWriter, r *http.Request) {
 		ip := getClientIP(r)
 
 		slog.Info("got client ip", "ip", ip)
@@ -89,6 +99,13 @@ func main() {
 		}
 
 		slog.Info("node matching client ip", "node", whois.Node.ComputedName)
+
+		// Throw in some proxy auth
+		if cfg.ProxyAuth {
+			rw.Header().Set("remote-user", whois.UserProfile.ID.String())
+			rw.Header().Set("remote-email", whois.UserProfile.LoginName)
+			rw.Header().Set("remote-name", whois.UserProfile.DisplayName)
+		}
 
 		rw.WriteHeader(http.StatusOK)
 		rw.Write([]byte("OK"))
